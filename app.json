@@ -7,7 +7,8 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.rishabh.decrypt.colourproject"
     },
     "android": {
       "adaptiveIcon": {
@@ -22,6 +23,14 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["./plugins/withGradleNetworkTimeout"]
+    "plugins": [
+      "./plugins/withGradleNetworkTimeout",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Colour Project to access your photos so you can colour your own pictures."
+        }
+      ]
+    ]
   }
 }

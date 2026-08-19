@@ -1,7 +1,9 @@
 import { StatusBar } from 'expo-status-bar';
+import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -74,12 +76,14 @@ function imageFromPixels(pixels: Uint8Array, width: number, height: number) {
 }
 
 export default function App() {
-  const sourceImage = useImage(coloringSource);
+  const [customUri, setCustomUri] = useState<string | null>(null);
+  const sourceImage = useImage(customUri ?? coloringSource);
   const [selectedColor, setSelectedColor] = useState('#FFB6C8');
   const [eraserOn, setEraserOn] = useState(false);
   const [fillImage, setFillImage] = useState<SkImage | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
+  const [isLoadingImage, setIsLoadingImage] = useState(false);
 
   const pixelsRef = useRef<Uint8Array | null>(null);
   const originalPixelsRef = useRef<Uint8Array | null>(null);
@@ -146,7 +150,27 @@ export default function App() {
     if (nextImage) {
       setFillImage(nextImage);
     }
+    setIsLoadingImage(false);
   }, [sourceImage]);
+
+  const pickImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
+      if (result.canceled || !result.assets?.[0]) {
+        return;
+      }
+      setIsLoadingImage(true);
+      setCustomUri(result.assets[0].uri);
+    } catch (error) {
+      Alert.alert(
+        'Could not open photos',
+        'Please allow photo access in Settings and try again.'
+      );
+    }
+  };
 
   const fillAtImagePoint = (imageX: number, imageY: number, searchRadius: number) => {
     const pixels = pixelsRef.current;
@@ -227,9 +251,18 @@ export default function App() {
             <Text style={styles.loadingText}>Loading picture…</Text>
           </View>
         )}
+        {isLoadingImage && fillImage ? (
+          <View style={styles.loadingOverlay}>
+            <ActivityIndicator color="#2D8A4E" />
+            <Text style={styles.loadingText}>Preparing your photo…</Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.toolbar}>
+        <Pressable onPress={pickImage} style={styles.toolButton}>
+          <Text style={styles.toolLabel}>Upload Photo</Text>
+        </Pressable>
         <Pressable
           onPress={() => setEraserOn(true)}
           style={[styles.toolButton, eraserOn && styles.toolButtonActive]}
@@ -327,6 +360,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
   },
   loadingText: {
     color: '#5C6B61',
